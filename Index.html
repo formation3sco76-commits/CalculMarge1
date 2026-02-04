@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CalculMargeAmazon</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-deep: #0a0e14;
+            --bg-card: #131920;
+            --bg-card-hover: #181f28;
+            --bg-input: #0d1117;
+            --border: #1e2a36;
+            --border-focus: #ff9900;
+            --orange: #ff9900;
+            --orange-dim: #cc7a00;
+            --orange-glow: rgba(255, 153, 0, 0.15);
+            --green: #00d68f;
+            --green-dim: rgba(0, 214, 143, 0.12);
+            --red: #ff4d6a;
+            --red-dim: rgba(255, 77, 106, 0.12);
+            --text: #e6edf3;
+            --text-muted: #7d8a97;
+            --text-dim: #4a5568;
+            --radius: 12px;
+            --radius-sm: 8px;
+        }
+
+        body {
+            font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+            background: var(--bg-deep);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,153,0,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,153,0,0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 24px 20px 60px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ── HEADER ── */
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 32px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--orange), #e68a00);
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            box-shadow: 0 4px 20px rgba(255, 153, 0, 0.3);
+            flex-shrink: 0;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .header h1 span {
+            color: var(--orange);
+        }
+
+        .header-subtitle {
+            color: var(--text-muted);
+            font-size: 13px;
+            margin-top: 2px;
+        }
+
+        .header-right {
+            margin-left: auto;
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-reset {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-reset:hover {
+            border-color: var(--red);
+            color: var(--red);
+            background: var(--red-dim);
+        }
+
+        /* ── GRID LAYOUT ── */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+
+        /* ── CARDS ── */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            transition: border-color 0.3s;
+        }
+        .card:hover { border-color: rgba(255,153,0,0.2); }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .card-tag {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: var(--orange);
+            background: var(--orange-glow);
+            padding: 4px 10px;
+            border-radius: 4px;
+        }
+
+        .card-tag.blue {
+            color: #58a6ff;
+            background: rgba(88, 166, 255, 0.12);
+        }
+        .card-tag.purple {
+            color: #bc8cff;
+            background: rgba(188, 140, 255, 0.12);
+        }
+
+        /* ── FORM ROWS ── */
+        .field {
+            margin-bottom: 12px;
+        }
+
+        .field:last-child { margin-bottom: 0; }
+
+        .field-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12.5px;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .field-hint {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .field-input {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 12px;
+            color: var(--text);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            font-weight: 500;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .field-input:focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px var(--orange-glow);
+        }
+
+        .field-input::placeholder {
+            color: var(--text-dim);
+        }
+
+        .field-input.computed {
+            background: rgba(255, 153, 0, 0.05);
+            border-color: rgba(255, 153, 0, 0.15);
+            color: var(--orange);
+            cursor: default;
+        }
+
+        /* ── TOTAL ROW ── */
+        .total-row {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px dashed var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .total-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-muted);
+        }
+
+        .total-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--orange);
+        }
+
+        /* ── SEPARATOR ── */
+        .sep { height: 6px; }
+
+        .mini-divider {
+            border: none;
+            border-top: 1px dashed var(--border);
+            margin: 14px 0;
+        }
+
+        /* ── RESULTS SECTION ── */
+        .results {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-top: 4px;
+        }
+
+        .results-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .results-title {
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+        }
+
+        .qty-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .qty-control label {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .qty-control input {
+            width: 80px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 6px 10px;
+            color: var(--text);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            text-align: center;
+            outline: none;
+        }
+        .qty-control input:focus {
+            border-color: var(--orange);
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        @media (max-width: 700px) {
+            .results-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        .result-box {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 16px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .result-box.highlight {
+            border-color: rgba(255, 153, 0, 0.3);
+            background: rgba(255, 153, 0, 0.04);
+        }
+
+        .result-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .result-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 26px;
+            font-weight: 700;
+            transition: color 0.3s;
+        }
+
+        .result-value.positive { color: var(--green); }
+        .result-value.negative { color: var(--red); }
+        .result-value.neutral { color: var(--orange); }
+
+        .result-sub {
+            font-size: 11px;
+            color: var(--text-dim);
+            margin-top: 4px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* ── BREAKDOWN BAR ── */
+        .breakdown {
+            margin-top: 20px;
+            padding-top: 18px;
+            border-top: 1px solid var(--border);
+        }
+
+        .breakdown-title {
+            font-size: 11px;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 10px;
+        }
+
+        .bar-container {
+            width: 100%;
+            height: 32px;
+            background: var(--bg-input);
+            border-radius: 6px;
+            overflow: hidden;
+            display: flex;
+            border: 1px solid var(--border);
+        }
+
+        .bar-segment {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 600;
+            font-family: 'JetBrains Mono', monospace;
+            color: rgba(255,255,255,0.9);
+            transition: width 0.5s ease;
+            min-width: 0;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .bar-segment.seg-cost { background: #e74c3c; }
+        .bar-segment.seg-amazon { background: #f39c12; }
+        .bar-segment.seg-douane { background: #9b59b6; }
+        .bar-segment.seg-margin { background: var(--green); }
+        .bar-segment.seg-margin.loss { background: var(--red); }
+
+        .bar-legend {
+            display: flex;
+            gap: 16px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+        }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-deep); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] { -moz-appearance: textfield; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- HEADER -->
+    <div class="header">
+        <div class="header-icon">📦</div>
+        <div>
+            <h1>Calcul<span>Marge</span>Amazon</h1>
+            <div class="header-subtitle">Simulateur de marge · Auto-entrepreneur</div>
+        </div>
+        <div class="header-right">
+            <button class="btn-reset" onclick="resetAll()">⟳ Réinitialiser</button>
+        </div>
+    </div>
+
+    <!-- 3 COLUMNS -->
+    <div class="grid">
+
+        <!-- COL 1: COÛTS PRODUIT -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-tag">Coûts Produit</span>
+            </div>
+
+            <div class="field">
+                <div class="field-label">Coût Fabrication <span class="field-hint">€/pcs</span></div>
+                <input type="number" class="field-input" id="coutFabrication" step="0.01" placeholder="0.00" oninput="calculate()">
+            </div>
+            <div class="field">
+                <div class="field-label">Coût Emballage <span class="field-hint">€/pcs</span></div>
+                <input type="number" class="field-input" id="coutEmballage" step="0.01" placeholder="0.00" oninput="calculate()">
+            </div>
+
+            <hr class="mini-divider">
+
+            <!-- TRANSPORT SECTION -->
+            <div class="field">
+                <div class="field-label">Nombre de colis <span class="field-hint">unités</span></div>
+                <input type="number" class="field-input" id="nbColis" step="1" placeholder="0" oninput="calculate()">
+            </div>
+            <div class="field">
+                <div class="field-label">Coût du conteneur <span class="field-hint">€ total</span></div>
+                <input type="number" class="field-input" id="coutConteneur" step="0.01" placeholder="0.00" oninput="calculate()">
+            </div>
+            <div class="field">
+                <div class="field-label">Coût Transport / colis <span class="field-hint">auto</span></div>
+                <input type="text" class="field-input computed" id="coutTransportUnit" readonly value="0.00 €">
+            </div>
+
+            <div class="total-row">
+                <span class="total-label">Total coûts produit</span>
+                <span class="total-value" id="totalCouts">0.00 €</span>
+            </div>
+        </div>
+
+        <!-- COL 2: FRAIS AMAZON -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-tag blue">Frais Amazon & Pub</span>
+            </div>
+
+            <div class="field">
+                <div class="field-label">Commission Amazon <span class="field-hint">% du TTC</span></div>
+                <input type="number" class="field-input" id="tauxCommission" step="0.01" value="15.45" placeholder="15.45" oninput="calculate()" style="border-color: rgba(88,166,255,0.3); background: rgba(88,166,255,0.04);">
+            </div>
+            <div class="field">
+                <div class="field-label">Montant commission <span class="field-hint">auto</span></div>
+                <input type="text" class="field-input computed" id="commissionAmazon" readonly value="0.00 €">
+            </div>
+
+            <hr class="mini-divider">
+
+            <div class="field">
+                <div class="field-label">Coût Publicité <span class="field-hint">€</span></div>
+                <input type="number" class="field-input" id="coutPub" step="0.01" placeholder="0.00" oninput="calculate()">
+            </div>
+            <div class="field">
+                <div class="field-label">Frais FBA <span class="field-hint">€</span></div>
+                <input type="number" class="field-input" id="fraisFBA" step="0.01" placeholder="0.00" oninput="calculate()">
+            </div>
+
+            <div class="total-row">
+                <span class="total-label">Total frais Amazon</span>
+                <span class="total-value" id="totalFrais">0.00 €</span>
+            </div>
+
+            <div class="sep"></div>
+
+            <div class="field" style="margin-top: 14px;">
+                <div class="field-label">Prix de vente TTC <span class="field-hint">HT × 1.20</span></div>
+                <input type="text" class="field-input computed" id="prixTTC" readonly value="0.00 €">
+            </div>
+        </div>
+
+        <!-- COL 3: PRIX & DOUANE -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-tag purple">Prix & Douane</span>
+            </div>
+
+            <div class="field">
+                <div class="field-label" style="font-size: 13px; color: var(--text);">Prix de vente HT <span class="field-hint">€</span></div>
+                <input type="number" class="field-input" id="prixHT" step="0.01" placeholder="0.00" oninput="calculate()" style="font-size: 16px; padding: 12px; border-color: var(--orange); background: rgba(255,153,0,0.04);">
+            </div>
+
+            <hr class="mini-divider">
+
+            <div class="field">
+                <div class="field-label">Droits de douane <span class="field-hint">€</span></div>
+                <input type="number" class="field-input" id="douane" step="0.01" placeholder="0.00" oninput="calculate()">
+            </div>
+        </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="results">
+        <div class="results-header">
+            <span class="results-title">⚡ Résultats</span>
+            <div class="qty-control">
+                <label>Quantité :</label>
+                <input type="number" id="quantite" value="500" min="1" oninput="calculate()">
+            </div>
+        </div>
+
+        <div class="results-grid">
+            <div class="result-box highlight">
+                <div class="result-label">Marge nette</div>
+                <div class="result-value neutral" id="resMargeEur">0.00 €</div>
+                <div class="result-sub">par unité</div>
+            </div>
+            <div class="result-box">
+                <div class="result-label">Marge nette %</div>
+                <div class="result-value neutral" id="resMargePct">0.0%</div>
+                <div class="result-sub">du prix HT</div>
+            </div>
+            <div class="result-box">
+                <div class="result-label">ROI</div>
+                <div class="result-value neutral" id="resROI">×0.00</div>
+                <div class="result-sub">retour sur invest.</div>
+            </div>
+            <div class="result-box highlight">
+                <div class="result-label">Profit total</div>
+                <div class="result-value neutral" id="resProfit">0.00 €</div>
+                <div class="result-sub" id="resProfitQty">pour 500 unités</div>
+            </div>
+        </div>
+
+        <!-- BREAKDOWN BAR -->
+        <div class="breakdown">
+            <div class="breakdown-title">Répartition du prix de vente HT</div>
+            <div class="bar-container">
+                <div class="bar-segment seg-cost" id="barCost" style="width: 0%"></div>
+                <div class="bar-segment seg-amazon" id="barAmazon" style="width: 0%"></div>
+                <div class="bar-segment seg-douane" id="barDouane" style="width: 0%"></div>
+                <div class="bar-segment seg-margin" id="barMargin" style="width: 100%"></div>
+            </div>
+            <div class="bar-legend">
+                <div class="legend-item"><div class="legend-dot" style="background:#e74c3c"></div> Coûts produit</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#f39c12"></div> Frais Amazon</div>
+                <div class="legend-item"><div class="legend-dot" style="background:#9b59b6"></div> Douane</div>
+                <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Marge nette</div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function val(id) {
+        return parseFloat(document.getElementById(id).value) || 0;
+    }
+
+    function fmt(n) {
+        return n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' €';
+    }
+
+    function calculate() {
+        // --- Coûts produit ---
+        const coutFab = val('coutFabrication');
+        const coutEmb = val('coutEmballage');
+
+        // Transport : conteneur / nombre de colis
+        const nbColis = val('nbColis');
+        const coutConteneur = val('coutConteneur');
+        const transportUnit = nbColis > 0 ? coutConteneur / nbColis : 0;
+        document.getElementById('coutTransportUnit').value = fmt(transportUnit);
+
+        const totalCouts = coutFab + coutEmb + transportUnit;
+        document.getElementById('totalCouts').textContent = fmt(totalCouts);
+
+        // --- Prix ---
+        const prixHT = val('prixHT');
+        const prixTTC = prixHT * 1.20;
+        document.getElementById('prixTTC').value = fmt(prixTTC);
+
+        // --- Commission Amazon (taux modifiable) ---
+        const tauxCommission = val('tauxCommission') / 100;
+        const commission = prixTTC * tauxCommission;
+        document.getElementById('commissionAmazon').value = fmt(commission);
+
+        // --- Frais Amazon ---
+        const pub = val('coutPub');
+        const fba = val('fraisFBA');
+        const totalFraisAmazon = commission + pub + fba;
+        document.getElementById('totalFrais').textContent = fmt(totalFraisAmazon);
+
+        // --- Douane ---
+        const douane = val('douane');
+
+        // --- Marge nette ---
+        const margeNette = prixHT - commission - totalCouts - douane - pub - fba;
+        const margePct = prixHT > 0 ? (margeNette / prixHT) * 100 : 0;
+        const roi = totalCouts > 0 ? margeNette / totalCouts : 0;
+        const qty = val('quantite') || 500;
+        const profitTotal = margeNette * qty;
+
+        // --- Affichage résultats ---
+        const margeEl = document.getElementById('resMargeEur');
+        margeEl.textContent = fmt(margeNette);
+        margeEl.className = 'result-value ' + (margeNette >= 0 ? 'positive' : 'negative');
+
+        const pctEl = document.getElementById('resMargePct');
+        pctEl.textContent = margePct.toFixed(1) + '%';
+        pctEl.className = 'result-value ' + (margePct >= 0 ? 'positive' : 'negative');
+
+        const roiEl = document.getElementById('resROI');
+        roiEl.textContent = '×' + roi.toFixed(2);
+        roiEl.className = 'result-value ' + (roi >= 1 ? 'positive' : roi >= 0 ? 'neutral' : 'negative');
+
+        const profitEl = document.getElementById('resProfit');
+        profitEl.textContent = fmt(profitTotal);
+        profitEl.className = 'result-value ' + (profitTotal >= 0 ? 'positive' : 'negative');
+
+        document.getElementById('resProfitQty').textContent = 'pour ' + qty + ' unités';
+
+        // --- Barre de répartition ---
+        if (prixHT > 0) {
+            const pctCost = Math.max(0, (totalCouts / prixHT) * 100);
+            const pctAmazon = Math.max(0, (totalFraisAmazon / prixHT) * 100);
+            const pctDouane = Math.max(0, (douane / prixHT) * 100);
+            const pctMargin = Math.max(0, 100 - pctCost - pctAmazon - pctDouane);
+
+            document.getElementById('barCost').style.width = pctCost + '%';
+            document.getElementById('barCost').textContent = pctCost > 8 ? pctCost.toFixed(0) + '%' : '';
+            document.getElementById('barAmazon').style.width = pctAmazon + '%';
+            document.getElementById('barAmazon').textContent = pctAmazon > 8 ? pctAmazon.toFixed(0) + '%' : '';
+            document.getElementById('barDouane').style.width = pctDouane + '%';
+            document.getElementById('barDouane').textContent = pctDouane > 8 ? pctDouane.toFixed(0) + '%' : '';
+
+            const barMargin = document.getElementById('barMargin');
+            barMargin.style.width = Math.max(0, pctMargin) + '%';
+            barMargin.textContent = pctMargin > 8 ? pctMargin.toFixed(0) + '%' : '';
+            barMargin.classList.toggle('loss', margeNette < 0);
+        } else {
+            ['barCost','barAmazon','barDouane','barMargin'].forEach(id => {
+                document.getElementById(id).style.width = id === 'barMargin' ? '100%' : '0%';
+                document.getElementById(id).textContent = '';
+            });
+        }
+    }
+
+    function resetAll() {
+        document.querySelectorAll('.field-input:not(.computed)').forEach(input => {
+            if (input.id === 'tauxCommission') {
+                input.value = '15.45';
+            } else {
+                input.value = '';
+            }
+        });
+        document.getElementById('quantite').value = 500;
+        calculate();
+    }
+
+    // Init
+    calculate();
+</script>
+
+</body>
+</html>
